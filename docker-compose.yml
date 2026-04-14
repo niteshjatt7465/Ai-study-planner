@@ -1,0 +1,50 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: ai-study-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - ai_study_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ai-study-backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongodb:27017/ai-study-planner
+      - CLIENT_URL=http://localhost:5173
+    depends_on:
+      - mongodb
+    ports:
+      - "5000:5000"
+    networks:
+      - ai_study_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ai-study-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+    networks:
+      - ai_study_network
+
+volumes:
+  mongo_data:
+
+networks:
+  ai_study_network:
+    driver: bridge
